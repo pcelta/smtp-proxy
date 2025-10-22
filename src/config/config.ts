@@ -14,9 +14,15 @@ export interface SMTPConfig {
   authPass?: string;
 }
 
+export interface HTTPConfig {
+  host: string;
+  port: number;
+}
+
 export interface AppConfig {
   mailerType: MailerType;
   smtp: SMTPConfig;
+  http: HTTPConfig;
   ses?: SESConfig;
   mailhog?: MailHogConfig;
 }
@@ -33,6 +39,10 @@ export function loadConfig(): AppConfig {
       authRequired: process.env.SMTP_AUTH_REQUIRED === 'true',
       authUser: process.env.SMTP_AUTH_USER,
       authPass: process.env.SMTP_AUTH_PASS,
+    },
+    http: {
+      host: process.env.HTTP_HOST || '0.0.0.0',
+      port: parseInt(process.env.HTTP_PORT || '3000', 10),
     },
   };
 

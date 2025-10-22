@@ -7,6 +7,8 @@ An SMTP proxy server that forwards emails to AWS SES (production) or MailHog (lo
 - Accept incoming SMTP connections
 - Forward emails to AWS SES using IAM role authentication
 - Support MailHog for local development and testing
+- SMTP authentication support
+- HTTP health check endpoint for container orchestration
 - TypeScript implementation with full type safety
 - Structured logging with Winston
 - Docker support
@@ -47,6 +49,12 @@ cp .env.example .env
 - `SMTP_PORT`: Server port (default: `2525`)
 - `SMTP_SECURE`: Enable TLS (default: `false`)
 - `SMTP_AUTH_REQUIRED`: Require authentication (default: `false`)
+- `SMTP_AUTH_USER`: SMTP authentication username
+- `SMTP_AUTH_PASS`: SMTP authentication password
+
+#### HTTP Server
+- `HTTP_HOST`: HTTP server bind address (default: `0.0.0.0`)
+- `HTTP_PORT`: HTTP server port (default: `3000`)
 
 #### MailHog (Development)
 - `MAILHOG_HOST`: MailHog server host (default: `localhost`)
@@ -94,20 +102,62 @@ Start both MailHog and the proxy:
 docker-compose up
 ```
 
+## Health Check
+
+The proxy exposes an HTTP health check endpoint for container orchestration (ECS, Kubernetes, etc.):
+
+```bash
+# Check service health
+curl http://localhost:80/health/check
+```
+
+**Response:**
+```json
+{
+  "status": "healthy",
+  "timestamp": "2025-10-22T03:16:39.783Z",
+  "checks": {
+    "mailer": "ok"
+  }
+}
+```
+
+**Status Codes:**
+- `200`: Service is healthy
+- `503`: Service is unhealthy or degraded
+
+**ECS Health Check Configuration:**
+```json
+{
+  "healthCheck": {
+    "command": ["CMD-SHELL", "curl -f http://localhost:80/health/check || exit 1"],
+    "interval": 30,
+    "timeout": 5,
+    "retries": 3,
+    "startPeriod": 60
+  }
+}
+```
+
 ## Testing
 
 Send a test email using any SMTP client:
 
 ```bash
-# Using swaks
+# Using swaks (with authentication)
 swaks --to recipient@example.com \
       --from sender@example.com \
       --server localhost:2525 \
+      --auth-user admin \
+      --auth-password password123 \
       --body "Test email"
 
 # Using telnet
 telnet localhost 2525
 EHLO localhost
+AUTH LOGIN
+<base64 encoded username>
+<base64 encoded password>
 MAIL FROM:<sender@example.com>
 RCPT TO:<recipient@example.com>
 DATA

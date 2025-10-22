@@ -1,6 +1,7 @@
 import { loadConfig } from './config/config';
 import { MailerFactory } from './mailers/MailerFactory';
-import { SMTPServer } from './server/SMTPServer';
+import { SMTPServer } from './servers/SMTPServer';
+import { HTTPServer } from './servers/HTTPServer';
 import { logger } from './utils/logger';
 
 async function main() {
@@ -11,6 +12,7 @@ async function main() {
     logger.info('Configuration loaded', {
       mailerType: config.mailerType,
       smtpPort: config.smtp.port,
+      httpPort: config.http.port,
     });
 
     const mailer = MailerFactory.create({
@@ -24,18 +26,27 @@ async function main() {
       logger.warn('Mailer health check failed, but continuing anyway');
     }
 
-    const server = new SMTPServer(mailer, config.smtp);
-    server.start();
+    const smtpServer = new SMTPServer(mailer, config.smtp);
+    smtpServer.start();
+
+    const httpServer = new HTTPServer(mailer, config.http);
+    httpServer.start();
 
     process.on('SIGTERM', async () => {
       logger.info('SIGTERM received, shutting down gracefully');
-      await server.stop();
+      await Promise.all([
+        smtpServer.stop(),
+        httpServer.stop(),
+      ]);
       process.exit(0);
     });
 
     process.on('SIGINT', async () => {
       logger.info('SIGINT received, shutting down gracefully');
-      await server.stop();
+      await Promise.all([
+        smtpServer.stop(),
+        httpServer.stop(),
+      ]);
       process.exit(0);
     });
   } catch (error) {
