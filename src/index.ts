@@ -6,7 +6,7 @@ import { logger } from './utils/logger';
 
 async function main() {
   try {
-    logger.info('Starting SMTP Proxy');
+    logger.info('Starting Notification Proxy');
 
     const config = loadConfig();
     logger.info('Configuration loaded', {
@@ -50,7 +50,7 @@ async function main() {
       process.exit(0);
     });
   } catch (error) {
-    logger.error('Failed to start SMTP Proxy', {
+    logger.error('Failed to start Notification Proxy', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });

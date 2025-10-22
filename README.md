@@ -1,6 +1,6 @@
-# SMTP Proxy
+# Notification Proxy
 
-An SMTP proxy server that forwards emails to AWS SES (production) or MailHog (local development).
+A notification proxy server that forwards emails to AWS SES (production) or MailHog (local development).
 
 ## Features
 
@@ -16,7 +16,7 @@ An SMTP proxy server that forwards emails to AWS SES (production) or MailHog (lo
 ## Architecture
 
 ```
-SMTP Client → SMTP Proxy (Port 2525) → AWS SES / MailHog
+SMTP Client → Notification Proxy (Port 2525) → AWS SES / MailHog
 ```
 
 The proxy accepts standard SMTP connections and forwards emails using either:
