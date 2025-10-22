@@ -1,0 +1,56 @@
+{
+  "name": "smtp-proxy",
+  "version": "1.0.0",
+  "description": "SMTP proxy that forwards emails to AWS SES or MailHog",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "lint": "eslint",
+    "format": "prettier --write \"src/**/*.ts\""
+  },
+  "keywords": [
+    "smtp",
+    "proxy",
+    "ses",
+    "aws",
+    "mailhog",
+    "email"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-ses": "^3.709.0",
+    "dotenv": "^16.4.7",
+    "mailparser": "^3.7.1",
+    "nodemailer": "^6.9.16",
+    "smtp-server": "^3.13.4",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/mailparser": "^3.4.6",
+    "@types/node": "^20.17.10",
+    "@types/nodemailer": "^6.4.17",
+    "@types/smtp-server": "^3.5.10",
+    "@typescript-eslint/eslint-plugin": "^8.18.2",
+    "@typescript-eslint/parser": "^8.18.2",
+    "eslint": "^9.17.0",
+    "jest": "^29.7.0",
+    "prettier": "^3.4.2",
+    "ts-jest": "^29.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "overrides": {
+    "glob": "^11.0.0",
+    "inflight": "npm:@zkochan/inflight@^2.0.0",
+    "mailsplit": "npm:@zone-eu/mailsplit@^5.4.0"
+  }
+}
