@@ -6,7 +6,7 @@ export function setupRoutes(mailer: Mailer): Router {
   const router = Router();
   const healthController = new HealthController(mailer);
 
-  router.get('/health/check', healthController.healthCheck.bind(healthController));
+  router.get('/api/health', healthController.healthCheck.bind(healthController));
 
   return router;
 }
