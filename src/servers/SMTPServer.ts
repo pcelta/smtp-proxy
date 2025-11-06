@@ -48,7 +48,6 @@ export class SMTPServer {
   ): void {
     const { username, password } = auth;
 
-    logger.error('DEBUG AUTHENTICATION', [this.config.authUser, this.config.authUser]);
     if (!this.config.authUser || !this.config.authPass) {
       logger.error('Authentication credentials not configured');
       return callback(new Error('Authentication not configured'));
