@@ -1,13 +1,14 @@
 import { SMTPServerSession } from 'smtp-server';
 import { simpleParser } from 'mailparser';
-import { Mailer, EmailEnvelope } from '../mailers/Mailer';
+import { EmailEnvelope } from '../mailers/Mailer';
+import { MailService } from '../services/MailService';
 import { logger } from '../utils/logger';
 
 export class SessionHandler {
-  private mailer: Mailer;
+  private mailService: MailService;
 
-  constructor(mailer: Mailer) {
-    this.mailer = mailer;
+  constructor(mailService: MailService) {
+    this.mailService = mailService;
   }
 
   async processData(
@@ -36,14 +37,8 @@ export class SessionHandler {
             headers: this.parseHeaders(parsed.headers),
           };
 
-          const result = await this.mailer.send(envelope);
-
-          logger.info('Email forwarded successfully', {
-            messageId: result.messageId,
-            mailer: result.mailer,
-            from: envelope.from,
-            to: envelope.to,
-          });
+          // MailService handles both attachment processing and sending
+          await this.mailService.send(envelope);
 
           callback();
         } catch (error) {

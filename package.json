@@ -23,7 +23,9 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.926.0",
     "@aws-sdk/client-ses": "^3.709.0",
+    "@aws-sdk/s3-request-presigner": "^3.926.0",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "mailparser": "^3.7.1",

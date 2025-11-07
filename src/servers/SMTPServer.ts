@@ -4,18 +4,18 @@ import {
   SMTPServerAuthentication,
   SMTPServerAuthenticationResponse
 } from 'smtp-server';
-import { Mailer } from '../mailers/Mailer';
 import { SMTPConfig } from '../config/config';
+import { MailService } from '../services/MailService';
 import { logger } from '../utils/logger';
 import { SessionHandler } from './SessionHandler';
 
 export class SMTPServer {
   private server: SMTPServerLib;
-  private mailer: Mailer;
+  private mailService: MailService;
   private config: SMTPConfig;
 
-  constructor(mailer: Mailer, config: SMTPConfig) {
-    this.mailer = mailer;
+  constructor(mailService: MailService, config: SMTPConfig) {
+    this.mailService = mailService;
     this.config = config;
 
     this.server = new SMTPServerLib({
@@ -90,7 +90,7 @@ export class SMTPServer {
     session: SMTPServerSession,
     callback: (err?: Error) => void
   ): void {
-    const handler = new SessionHandler(this.mailer);
+    const handler = new SessionHandler(this.mailService);
     handler.processData(stream, session, callback);
   }
 

@@ -1,18 +1,9 @@
-/**
- * Email envelope containing sender, recipients, and raw message data
- */
 export interface EmailEnvelope {
-  /** Sender email address */
   from: string;
-  /** Primary recipients */
   to: string[];
-  /** CC recipients (optional) */
   cc?: string[];
-  /** BCC recipients (optional) */
   bcc?: string[];
-  /** Raw email message in RFC 822 format */
   rawMessage: Buffer;
-  /** Additional headers (optional) */
   headers?: Record<string, string>;
 }
 
