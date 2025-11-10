@@ -29,9 +29,10 @@ export class SessionHandler {
           const parsed = await simpleParser(rawMessage);
 
           const envelope: EmailEnvelope = {
-            from: (session.envelope.mailFrom && typeof session.envelope.mailFrom !== 'boolean'
-              ? session.envelope.mailFrom.address
-              : ''),
+            from:
+              session.envelope.mailFrom && typeof session.envelope.mailFrom !== 'boolean'
+                ? session.envelope.mailFrom.address
+                : '',
             to: session.envelope.rcptTo.map((addr) => addr.address),
             rawMessage,
             headers: this.parseHeaders(parsed.headers),

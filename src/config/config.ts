@@ -38,7 +38,7 @@ export interface AppConfig {
   s3Attachments: S3AttachmentConfig;
   mail: {
     attachmentSizeThresholdBytes: number;
-  }
+  };
 }
 
 export function loadConfig(): AppConfig {
@@ -59,7 +59,10 @@ export function loadConfig(): AppConfig {
       port: parseInt(process.env.HTTP_PORT || '3000', 10),
     },
     mail: {
-      attachmentSizeThresholdBytes: parseInt(process.env.S3_ATTACHMENTS_SIZE_THRESHOLD || '5242880', 10), // 5 MB default
+      attachmentSizeThresholdBytes: parseInt(
+        process.env.S3_ATTACHMENTS_SIZE_THRESHOLD || '5242880',
+        10
+      ), // 5 MB default
     },
     s3Attachments: {
       enabled: true,
@@ -69,7 +72,7 @@ export function loadConfig(): AppConfig {
       forcePathStyle: process.env.S3_ATTACHMENTS_FORCE_PATH_STYLE === 'true', // Set to true for MinIO
       pathPrefix: process.env.S3_ATTACHMENTS_PATH_PREFIX,
       urlExpirationSeconds: parseInt(process.env.S3_ATTACHMENTS_URL_EXPIRATION || '604800', 10), // 7 days default
-    }
+    },
   };
 
   if (mailerType === 'ses') {

@@ -7,10 +7,12 @@ import { Readable } from 'stream';
 import { AttachmentService } from './AttachmentService';
 import { LinkedAttachment, ProcessedEmail } from '../dtos/MailDto';
 
-
 export class MailService {
-
-  constructor(protected readonly mailer: Mailer, protected attachmentService: AttachmentService, protected readonly s3AttachmentService: S3AttachmentService) {}
+  constructor(
+    protected readonly mailer: Mailer,
+    protected attachmentService: AttachmentService,
+    protected readonly s3AttachmentService: S3AttachmentService
+  ) {}
 
   public async send(envelope: EmailEnvelope): Promise<SendResult> {
     const processedEmail = await this.processEmail(envelope.rawMessage);
@@ -40,7 +42,9 @@ export class MailService {
       const originalSize = rawEmail.length;
       const parsed = await simpleParser(rawEmail);
 
-      const attachmentsToOffload = this.attachmentService.extractAttachmentsToOffLoad(parsed.attachments);
+      const attachmentsToOffload = this.attachmentService.extractAttachmentsToOffLoad(
+        parsed.attachments
+      );
       const attachmentsToKeep = this.attachmentService.extractAttachmentsToKeep(parsed.attachments);
 
       if (attachmentsToOffload.length === 0) {
@@ -58,13 +62,10 @@ export class MailService {
         };
       }
 
-      const linkedAttachments: LinkedAttachment[] = await this.s3AttachmentService.uploadMany(attachmentsToOffload);
+      const linkedAttachments: LinkedAttachment[] =
+        await this.s3AttachmentService.uploadMany(attachmentsToOffload);
 
-      const rebuiltEmail = await this.rebuildEmail(
-        parsed,
-        attachmentsToKeep,
-        linkedAttachments
-      );
+      const rebuiltEmail = await this.rebuildEmail(parsed, attachmentsToKeep, linkedAttachments);
 
       const processedSize = rebuiltEmail.length;
 
@@ -130,10 +131,12 @@ export class MailService {
     }
 
     // Helper to get text from address
-    const getAddressText = (addr: AddressObject | AddressObject[] | undefined): string | undefined => {
+    const getAddressText = (
+      addr: AddressObject | AddressObject[] | undefined
+    ): string | undefined => {
       if (!addr) return undefined;
       if (Array.isArray(addr)) {
-        return addr.map(a => a.text).join(', ');
+        return addr.map((a) => a.text).join(', ');
       }
       return addr.text;
     };
@@ -199,7 +202,6 @@ export class MailService {
 `;
   }
 
-
   private buildAttachmentLinksText(attachments: LinkedAttachment[]): string {
     if (attachments.length === 0) return '';
 
@@ -208,7 +210,9 @@ export class MailService {
       : 7;
 
     const links = attachments
-      .map((att) => `- ${att.originalFilename} (${this.formatFileSize(att.size)}): ${att.downloadUrl}`)
+      .map(
+        (att) => `- ${att.originalFilename} (${this.formatFileSize(att.size)}): ${att.downloadUrl}`
+      )
       .join('\n');
 
     return `

@@ -1,33 +1,33 @@
-import { Attachment } from "mailparser";
+import { Attachment } from 'mailparser';
 
 export class AttachmentService {
-    constructor(protected readonly sizeThresholdBytes: number) {}
+  constructor(protected readonly sizeThresholdBytes: number) {}
 
-    public shouldOffloadAttachment(attachment: Attachment): boolean {
-        return attachment.size >= this.sizeThresholdBytes;
+  public shouldOffloadAttachment(attachment: Attachment): boolean {
+    return attachment.size >= this.sizeThresholdBytes;
+  }
+
+  public extractAttachmentsToOffLoad(attachments: Attachment[]): Attachment[] {
+    const attachmentsToOffload: Attachment[] = [];
+
+    for (const attachment of attachments) {
+      if (this.shouldOffloadAttachment(attachment)) {
+        attachmentsToOffload.push(attachment);
+      }
     }
 
-    public extractAttachmentsToOffLoad(attachments: Attachment[]): Attachment[] {
-        const attachmentsToOffload: Attachment[] = [];
+    return attachmentsToOffload;
+  }
 
-        for (const attachment of attachments) {
-            if (this.shouldOffloadAttachment(attachment)) {
-                attachmentsToOffload.push(attachment);
-            }
-        }
+  public extractAttachmentsToKeep(attachments: Attachment[]): Attachment[] {
+    const attachmentsToKeep: Attachment[] = [];
 
-        return attachmentsToOffload;
+    for (const attachment of attachments) {
+      if (!this.shouldOffloadAttachment(attachment)) {
+        attachmentsToKeep.push(attachment);
+      }
     }
 
-    public extractAttachmentsToKeep(attachments: Attachment[]): Attachment[] {
-        const attachmentsToKeep: Attachment[] = [];
-
-        for (const attachment of attachments) {
-            if (!this.shouldOffloadAttachment(attachment)) {
-                attachmentsToKeep.push(attachment);
-            }
-        }
-
-        return attachmentsToKeep;
-    }
+    return attachmentsToKeep;
+  }
 }

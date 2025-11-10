@@ -23,7 +23,7 @@ export class S3AttachmentService {
       region: config.region,
       endpoint: config.endpoint || 'AWS S3',
       forcePathStyle: config.forcePathStyle,
-      pathPrefix: config.pathPrefix
+      pathPrefix: config.pathPrefix,
     });
   }
 

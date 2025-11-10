@@ -30,11 +30,7 @@ export class SESMailer implements Mailer {
     try {
       const command = new SendRawEmailCommand({
         Source: envelope.from,
-        Destinations: [
-          ...envelope.to,
-          ...(envelope.cc || []),
-          ...(envelope.bcc || []),
-        ],
+        Destinations: [...envelope.to, ...(envelope.cc || []), ...(envelope.bcc || [])],
         RawMessage: {
           Data: envelope.rawMessage,
         },

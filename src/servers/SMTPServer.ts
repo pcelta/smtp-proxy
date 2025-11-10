@@ -2,7 +2,7 @@ import {
   SMTPServer as SMTPServerLib,
   SMTPServerSession,
   SMTPServerAuthentication,
-  SMTPServerAuthenticationResponse
+  SMTPServerAuthenticationResponse,
 } from 'smtp-server';
 import { SMTPConfig } from '../config/config';
 import { MailService } from '../services/MailService';

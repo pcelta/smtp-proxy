@@ -32,11 +32,7 @@ export class MailHogMailer implements Mailer {
       const info = await this.transporter.sendMail({
         envelope: {
           from: envelope.from,
-          to: [
-            ...envelope.to,
-            ...(envelope.cc || []),
-            ...(envelope.bcc || []),
-          ],
+          to: [...envelope.to, ...(envelope.cc || []), ...(envelope.bcc || [])],
         },
         raw: envelope.rawMessage,
       });

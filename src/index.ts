@@ -30,7 +30,9 @@ async function main() {
     }
 
     const s3AttachmentService: S3AttachmentService = new S3AttachmentService(config.s3Attachments);
-    const attachmentService: AttachmentService = new AttachmentService(config.mail.attachmentSizeThresholdBytes);
+    const attachmentService: AttachmentService = new AttachmentService(
+      config.mail.attachmentSizeThresholdBytes
+    );
 
     // Initialize mail service with mailer and optional S3 handler
     const mailService = new MailService(mailer, attachmentService, s3AttachmentService);
@@ -43,19 +45,13 @@ async function main() {
 
     process.on('SIGTERM', async () => {
       logger.info('SIGTERM received, shutting down gracefully');
-      await Promise.all([
-        smtpServer.stop(),
-        httpServer.stop(),
-      ]);
+      await Promise.all([smtpServer.stop(), httpServer.stop()]);
       process.exit(0);
     });
 
     process.on('SIGINT', async () => {
       logger.info('SIGINT received, shutting down gracefully');
-      await Promise.all([
-        smtpServer.stop(),
-        httpServer.stop(),
-      ]);
+      await Promise.all([smtpServer.stop(), httpServer.stop()]);
       process.exit(0);
     });
   } catch (error) {
