@@ -3,16 +3,10 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { S3AttachmentConfig } from '../config/config';
 import { logger } from '../utils/logger';
 import { randomBytes } from 'crypto';
+import { Attachment } from 'mailparser';
+import { LinkedAttachment } from '../dtos/MailDto';
 
-export interface UploadedAttachment {
-  originalFilename: string;
-  s3Key: string;
-  downloadUrl: string;
-  size: number;
-  contentType: string;
-}
-
-export class S3AttachmentHandler {
+export class S3AttachmentService {
   public config: S3AttachmentConfig;
   private s3Client: S3Client;
 
@@ -24,24 +18,34 @@ export class S3AttachmentHandler {
       forcePathStyle: config.forcePathStyle, // Required for MinIO
     });
 
-    logger.info('S3AttachmentHandler initialized', {
+    logger.info('S3AttachmentService initialized', {
       bucket: config.bucket,
       region: config.region,
       endpoint: config.endpoint || 'AWS S3',
       forcePathStyle: config.forcePathStyle,
-      pathPrefix: config.pathPrefix,
-      sizeThresholdBytes: config.sizeThresholdBytes,
+      pathPrefix: config.pathPrefix
     });
   }
 
-  /**
-   * Upload an attachment to S3 and return a pre-signed download URL
-   */
-  async uploadAttachment(
+  public async uploadMany(attachments: Attachment[]): Promise<LinkedAttachment[]> {
+    const uploadedList: LinkedAttachment[] = [];
+    for (const attachment of attachments) {
+      const uploaded = await this.upload(
+        attachment.filename || 'attachment',
+        attachment.content,
+        attachment.contentType
+      );
+      uploadedList.push(uploaded);
+    }
+
+    return uploadedList;
+  }
+
+  public async upload(
     filename: string,
     content: Buffer,
     contentType: string
-  ): Promise<UploadedAttachment> {
+  ): Promise<LinkedAttachment> {
     try {
       const key = this.generateS3Key(filename);
       const command = new PutObjectCommand({
@@ -83,9 +87,6 @@ export class S3AttachmentHandler {
     }
   }
 
-  /**
-   * Generate a pre-signed URL for downloading an attachment
-   */
   private async generatePresignedUrl(key: string): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.config.bucket,
@@ -97,9 +98,6 @@ export class S3AttachmentHandler {
     });
   }
 
-  /**
-   * Generate a unique S3 key for an attachment
-   */
   private generateS3Key(filename: string): string {
     const timestamp = new Date().toISOString().replace(/:/g, '-').split('.')[0];
     const randomId = randomBytes(8).toString('hex');
@@ -112,12 +110,5 @@ export class S3AttachmentHandler {
     }
 
     return key;
-  }
-
-  /**
-   * Check if an attachment should be offloaded to S3 based on size threshold
-   */
-  shouldOffloadAttachment(size: number): boolean {
-    return size >= this.config.sizeThresholdBytes;
   }
 }

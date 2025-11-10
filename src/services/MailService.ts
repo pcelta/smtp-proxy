@@ -1,26 +1,16 @@
 import { simpleParser, ParsedMail, Attachment, AddressObject } from 'mailparser';
-import { S3AttachmentHandler, UploadedAttachment } from './S3AttachmentHandler';
+import { S3AttachmentService } from './S3AttachmentService';
 import { Mailer, EmailEnvelope, SendResult } from '../mailers/Mailer';
 import { logger } from '../utils/logger';
 import * as nodemailer from 'nodemailer';
 import { Readable } from 'stream';
+import { AttachmentService } from './AttachmentService';
+import { LinkedAttachment, ProcessedEmail } from '../dtos/MailDto';
 
-export interface ProcessedEmail {
-  rawMessage: Buffer;
-  originalSize: number;
-  processedSize: number;
-  attachmentsOffloaded: number;
-  uploadedAttachments: UploadedAttachment[];
-}
 
 export class MailService {
-  private mailer: Mailer;
-  private s3Handler?: S3AttachmentHandler;
 
-  constructor(mailer: Mailer, s3Handler?: S3AttachmentHandler) {
-    this.mailer = mailer;
-    this.s3Handler = s3Handler;
-  }
+  constructor(protected readonly mailer: Mailer, protected attachmentService: AttachmentService, protected readonly s3AttachmentService: S3AttachmentService) {}
 
   public async send(envelope: EmailEnvelope): Promise<SendResult> {
     const processedEmail = await this.processEmail(envelope.rawMessage);
@@ -48,65 +38,32 @@ export class MailService {
   private async processEmail(rawEmail: Buffer): Promise<ProcessedEmail> {
     try {
       const originalSize = rawEmail.length;
-
-      // If S3 is not configured, return original email
-      if (!this.s3Handler) {
-        return {
-          rawMessage: rawEmail,
-          originalSize,
-          processedSize: originalSize,
-          attachmentsOffloaded: 0,
-          uploadedAttachments: [],
-        };
-      }
-
       const parsed = await simpleParser(rawEmail);
 
-      // Extract attachments that should be offloaded
-      const attachmentsToOffload: Attachment[] = [];
-      const attachmentsToKeep: Attachment[] = [];
-
-      if (parsed.attachments && parsed.attachments.length > 0) {
-        for (const attachment of parsed.attachments) {
-          if (this.s3Handler.shouldOffloadAttachment(attachment.size)) {
-            attachmentsToOffload.push(attachment);
-          } else {
-            attachmentsToKeep.push(attachment);
-          }
-        }
-      }
+      const attachmentsToOffload = this.attachmentService.extractAttachmentsToOffLoad(parsed.attachments);
+      const attachmentsToKeep = this.attachmentService.extractAttachmentsToKeep(parsed.attachments);
 
       if (attachmentsToOffload.length === 0) {
-        // No attachments to offload, return original email
         logger.debug('No attachments to offload', {
           totalAttachments: parsed.attachments?.length || 0,
           originalSize,
         });
+
         return {
           rawMessage: rawEmail,
           originalSize,
           processedSize: originalSize,
           attachmentsOffloaded: 0,
-          uploadedAttachments: [],
+          linkedAttachments: [],
         };
       }
 
-      // Upload attachments to S3
-      const uploadedAttachments: UploadedAttachment[] = [];
-      for (const attachment of attachmentsToOffload) {
-        const uploaded = await this.s3Handler.uploadAttachment(
-          attachment.filename || 'attachment',
-          attachment.content,
-          attachment.contentType
-        );
-        uploadedAttachments.push(uploaded);
-      }
+      const linkedAttachments: LinkedAttachment[] = await this.s3AttachmentService.uploadMany(attachmentsToOffload);
 
-      // Rebuild email with attachment links
       const rebuiltEmail = await this.rebuildEmail(
         parsed,
         attachmentsToKeep,
-        uploadedAttachments
+        linkedAttachments
       );
 
       const processedSize = rebuiltEmail.length;
@@ -124,7 +81,7 @@ export class MailService {
         originalSize,
         processedSize,
         attachmentsOffloaded: attachmentsToOffload.length,
-        uploadedAttachments,
+        linkedAttachments,
       };
     } catch (error) {
       logger.error('Failed to process email', {
@@ -136,7 +93,7 @@ export class MailService {
         originalSize: rawEmail.length,
         processedSize: rawEmail.length,
         attachmentsOffloaded: 0,
-        uploadedAttachments: [],
+        linkedAttachments: [],
       };
     }
   }
@@ -147,13 +104,11 @@ export class MailService {
   private async rebuildEmail(
     parsed: ParsedMail,
     attachmentsToKeep: Attachment[],
-    uploadedAttachments: UploadedAttachment[]
+    linkedAttachments: LinkedAttachment[]
   ): Promise<Buffer> {
-    // Build attachment links section
-    const attachmentLinksHtml = this.buildAttachmentLinksHtml(uploadedAttachments);
-    const attachmentLinksText = this.buildAttachmentLinksText(uploadedAttachments);
+    const attachmentLinksHtml = this.buildAttachmentLinksHtml(linkedAttachments);
+    const attachmentLinksText = this.buildAttachmentLinksText(linkedAttachments);
 
-    // Append attachment links to email body
     let htmlBody = parsed.html || '';
     let textBody = parsed.text || '';
 
@@ -219,11 +174,11 @@ export class MailService {
   /**
    * Build HTML section with attachment download links
    */
-  private buildAttachmentLinksHtml(attachments: UploadedAttachment[]): string {
+  private buildAttachmentLinksHtml(attachments: LinkedAttachment[]): string {
     if (attachments.length === 0) return '';
 
-    const expirationDays = this.s3Handler
-      ? Math.floor(this.s3Handler.config.urlExpirationSeconds / 86400)
+    const expirationDays = this.s3AttachmentService
+      ? Math.floor(this.s3AttachmentService.config.urlExpirationSeconds / 86400)
       : 7;
 
     const links = attachments
@@ -244,14 +199,12 @@ export class MailService {
 `;
   }
 
-  /**
-   * Build plain text section with attachment download links
-   */
-  private buildAttachmentLinksText(attachments: UploadedAttachment[]): string {
+
+  private buildAttachmentLinksText(attachments: LinkedAttachment[]): string {
     if (attachments.length === 0) return '';
 
-    const expirationDays = this.s3Handler
-      ? Math.floor(this.s3Handler.config.urlExpirationSeconds / 86400)
+    const expirationDays = this.s3AttachmentService
+      ? Math.floor(this.s3AttachmentService.config.urlExpirationSeconds / 86400)
       : 7;
 
     const links = attachments
@@ -266,9 +219,6 @@ ${links}
 `;
   }
 
-  /**
-   * Format file size in human-readable format
-   */
   private formatFileSize(bytes: number): string {
     const units = ['B', 'KB', 'MB', 'GB'];
     let size = bytes;

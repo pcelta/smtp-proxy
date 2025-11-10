@@ -2,9 +2,10 @@ import { loadConfig } from './config/config';
 import { MailerFactory } from './mailers/MailerFactory';
 import { SMTPServer } from './servers/SMTPServer';
 import { HTTPServer } from './servers/HTTPServer';
-import { S3AttachmentHandler } from './services/S3AttachmentHandler';
+import { S3AttachmentService } from './services/S3AttachmentService';
 import { MailService } from './services/MailService';
 import { logger } from './utils/logger';
+import { AttachmentService } from './services/AttachmentService';
 
 async function main() {
   try {
@@ -28,18 +29,11 @@ async function main() {
       logger.warn('Mailer health check failed, but continuing anyway');
     }
 
-    // Initialize S3 attachment handler if configured
-    let s3Handler: S3AttachmentHandler | undefined;
-    if (config.s3Attachments?.enabled) {
-      s3Handler = new S3AttachmentHandler(config.s3Attachments);
-      logger.info('S3 attachment offloading enabled', {
-        bucket: config.s3Attachments.bucket,
-        sizeThreshold: config.s3Attachments.sizeThresholdBytes,
-      });
-    }
+    const s3AttachmentService: S3AttachmentService = new S3AttachmentService(config.s3Attachments);
+    const attachmentService: AttachmentService = new AttachmentService(config.mail.attachmentSizeThresholdBytes);
 
     // Initialize mail service with mailer and optional S3 handler
-    const mailService = new MailService(mailer, s3Handler);
+    const mailService = new MailService(mailer, attachmentService, s3AttachmentService);
 
     const smtpServer = new SMTPServer(mailService, config.smtp);
     smtpServer.start();

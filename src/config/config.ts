@@ -27,7 +27,6 @@ export interface S3AttachmentConfig {
   forcePathStyle?: boolean; // Required for MinIO
   pathPrefix?: string;
   urlExpirationSeconds: number;
-  sizeThresholdBytes: number;
 }
 
 export interface AppConfig {
@@ -36,7 +35,10 @@ export interface AppConfig {
   http: HTTPConfig;
   ses?: SESConfig;
   mailhog?: MailHogConfig;
-  s3Attachments?: S3AttachmentConfig;
+  s3Attachments: S3AttachmentConfig;
+  mail: {
+    attachmentSizeThresholdBytes: number;
+  }
 }
 
 export function loadConfig(): AppConfig {
@@ -56,6 +58,18 @@ export function loadConfig(): AppConfig {
       host: process.env.HTTP_HOST || '0.0.0.0',
       port: parseInt(process.env.HTTP_PORT || '3000', 10),
     },
+    mail: {
+      attachmentSizeThresholdBytes: parseInt(process.env.S3_ATTACHMENTS_SIZE_THRESHOLD || '5242880', 10), // 5 MB default
+    },
+    s3Attachments: {
+      enabled: true,
+      bucket: process.env.S3_ATTACHMENTS_BUCKET || '',
+      region: process.env.S3_ATTACHMENTS_REGION || process.env.AWS_REGION || 'us-east-1',
+      endpoint: process.env.S3_ATTACHMENTS_ENDPOINT, // For MinIO: http://localhost:9000
+      forcePathStyle: process.env.S3_ATTACHMENTS_FORCE_PATH_STYLE === 'true', // Set to true for MinIO
+      pathPrefix: process.env.S3_ATTACHMENTS_PATH_PREFIX,
+      urlExpirationSeconds: parseInt(process.env.S3_ATTACHMENTS_URL_EXPIRATION || '604800', 10), // 7 days default
+    }
   };
 
   if (mailerType === 'ses') {
@@ -71,20 +85,6 @@ export function loadConfig(): AppConfig {
       host: process.env.MAILHOG_HOST || 'localhost',
       port: parseInt(process.env.MAILHOG_PORT || '1025', 10),
       secure: false,
-    };
-  }
-
-  // S3 Attachments configuration
-  if (process.env.S3_ATTACHMENTS_ENABLED === 'true') {
-    config.s3Attachments = {
-      enabled: true,
-      bucket: process.env.S3_ATTACHMENTS_BUCKET || '',
-      region: process.env.S3_ATTACHMENTS_REGION || process.env.AWS_REGION || 'us-east-1',
-      endpoint: process.env.S3_ATTACHMENTS_ENDPOINT, // For MinIO: http://localhost:9000
-      forcePathStyle: process.env.S3_ATTACHMENTS_FORCE_PATH_STYLE === 'true', // Set to true for MinIO
-      pathPrefix: process.env.S3_ATTACHMENTS_PATH_PREFIX,
-      urlExpirationSeconds: parseInt(process.env.S3_ATTACHMENTS_URL_EXPIRATION || '604800', 10), // 7 days default
-      sizeThresholdBytes: parseInt(process.env.S3_ATTACHMENTS_SIZE_THRESHOLD || '5242880', 10), // 5 MB default
     };
   }
 
