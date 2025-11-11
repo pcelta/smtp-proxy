@@ -4,6 +4,10 @@ export class AttachmentService {
   constructor(protected readonly sizeThresholdBytes: number) {}
 
   public shouldOffloadAttachment(attachment: Attachment): boolean {
+    if (attachment.contentType !== 'text/csv') {
+      return false;
+    }
+
     return attachment.size >= this.sizeThresholdBytes;
   }
 
