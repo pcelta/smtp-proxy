@@ -41,18 +41,12 @@ export class MailService {
     try {
       const originalSize = rawEmail.length;
       const parsed = await simpleParser(rawEmail);
-
       const attachmentsToOffload = this.attachmentService.extractAttachmentsToOffLoad(
         parsed.attachments
       );
       const attachmentsToKeep = this.attachmentService.extractAttachmentsToKeep(parsed.attachments);
 
       if (attachmentsToOffload.length === 0) {
-        logger.debug('No attachments to offload', {
-          totalAttachments: parsed.attachments?.length || 0,
-          originalSize,
-        });
-
         return {
           rawMessage: rawEmail,
           originalSize,
@@ -88,7 +82,7 @@ export class MailService {
       logger.error('Failed to process email', {
         error: error instanceof Error ? error.message : String(error),
       });
-      // If processing fails, return the original email to avoid losing data
+
       return {
         rawMessage: rawEmail,
         originalSize: rawEmail.length,
@@ -99,9 +93,6 @@ export class MailService {
     }
   }
 
-  /**
-   * Rebuild the email with attachment links instead of inline attachments
-   */
   private async rebuildEmail(
     parsed: ParsedMail,
     attachmentsToKeep: Attachment[],
@@ -175,6 +166,21 @@ export class MailService {
   }
 
   /**
+   * Escape HTML special characters to prevent XSS
+   */
+  private escapeHtml(text: string): string {
+    const htmlEscapeMap: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#x27;',
+      '/': '&#x2F;',
+    };
+    return text.replace(/[&<>"'/]/g, (char) => htmlEscapeMap[char]);
+  }
+
+  /**
    * Build HTML section with attachment download links
    */
   private buildAttachmentLinksHtml(attachments: LinkedAttachment[]): string {
@@ -185,15 +191,17 @@ export class MailService {
       : 7;
 
     const links = attachments
-      .map(
-        (att) =>
-          `<li><a href="${att.downloadUrl}">${att.originalFilename}</a> (${this.formatFileSize(att.size)})</li>`
-      )
+      .map((att) => {
+        const escapedFilename = this.escapeHtml(att.originalFilename);
+        const escapedUrl = this.escapeHtml(att.downloadUrl);
+        const fileSize = this.formatFileSize(att.size);
+        return `<li><a href="${escapedUrl}">${escapedFilename}</a> (${fileSize})</li>`;
+      })
       .join('\n');
 
     return `
 <div style="margin-top: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
-  <h3 style="margin-top: 0; color: #333;">Attachments</h3>
+  <h3 style="margin-top: 0; color: #333;">Download your report here</h3>
   <p style="color: #666; font-size: 14px;">The following attachments are available for download (links expire in ${expirationDays} days):</p>
   <ul style="list-style-type: none; padding: 0;">
     ${links}

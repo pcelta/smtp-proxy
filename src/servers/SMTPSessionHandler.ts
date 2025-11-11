@@ -4,7 +4,7 @@ import { EmailEnvelope } from '../mailers/Mailer';
 import { MailService } from '../services/MailService';
 import { logger } from '../utils/logger';
 
-export class SessionHandler {
+export class SMTPSessionHandler {
   private mailService: MailService;
 
   constructor(mailService: MailService) {

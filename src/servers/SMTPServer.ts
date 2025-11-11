@@ -7,7 +7,7 @@ import {
 import { SMTPConfig } from '../config/config';
 import { MailService } from '../services/MailService';
 import { logger } from '../utils/logger';
-import { SessionHandler } from './SessionHandler';
+import { SMTPSessionHandler } from './SMTPSessionHandler';
 
 export class SMTPServer {
   private server: SMTPServerLib;
@@ -90,7 +90,7 @@ export class SMTPServer {
     session: SMTPServerSession,
     callback: (err?: Error) => void
   ): void {
-    const handler = new SessionHandler(this.mailService);
+    const handler = new SMTPSessionHandler(this.mailService);
     handler.processData(stream, session, callback);
   }
 
