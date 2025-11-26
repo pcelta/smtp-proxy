@@ -214,6 +214,4 @@ npm run format
 
 ## License
 
-Copyright © 2025 Hello Molly. All rights reserved.
-
-This software is proprietary and confidential. Unauthorized copying, distribution, modification, or use of this software, via any medium, is strictly prohibited.
+MIT
