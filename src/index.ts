@@ -9,7 +9,7 @@ import { AttachmentService } from './services/AttachmentService';
 
 async function main() {
   try {
-    logger.info('Starting Notification Proxy');
+    logger.info('Starting SMTP Proxy');
 
     const config = loadConfig();
     logger.info('Configuration loaded', {
@@ -55,7 +55,7 @@ async function main() {
       process.exit(0);
     });
   } catch (error) {
-    logger.error('Failed to start Notification Proxy', {
+    logger.error('Failed to start SMTP Proxy', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });

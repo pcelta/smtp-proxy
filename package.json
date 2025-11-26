@@ -1,7 +1,7 @@
 {
-  "name": "notification-proxy",
+  "name": "smtp-proxy",
   "version": "1.0.0",
-  "description": "Notification proxy that forwards emails to AWS SES or MailHog",
+  "description": "SMTP proxy that forwards emails to AWS SES or MailHog",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
